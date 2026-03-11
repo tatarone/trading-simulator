@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Sim Extreme: Final Edition - T_1</title>
+    <style>
+        :root {
+            --bg: #05070a; --panel: #11141d; --text: #ffffff;
+            --accent: #3b82f6; --up: #22c55e; --down: #ef4444; --cnn: #cc0000;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; transition: 0.2s; }
+        body { background: #000; color: white; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+
+        #app {
+            width: 380px; height: 780px; background: var(--bg);
+            border: 6px solid #1e293b; border-radius: 40px; position: relative; overflow: hidden;
+            display: flex; flex-direction: column; box-shadow: 0 0 50px rgba(59, 130, 246, 0.2);
+        }
+
+        /* --- SCREENS --- */
+        .screen { position: absolute; inset: 0; background: var(--bg); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; border-radius: 35px; }
+        
+        .welcome-box { 
+            background: #000; padding: 25px; border-radius: 20px; margin-bottom: 40px; width: 100%; text-align: center;
+            border: 3px solid transparent; animation: glowRainbow 3s linear infinite; 
+        }
+        @keyframes glowRainbow {
+            0%, 100% { border-color: #ff0000; box-shadow: 0 0 15px #ff0000; }
+            33% { border-color: #00ff00; box-shadow: 0 0 15px #00ff00; }
+            66% { border-color: #0000ff; box-shadow: 0 0 15px #0000ff; }
+        }
+
+        #game-screen { display: none; height: 100%; flex-direction: column; padding-top: 15px; }
+        .header-info { display: flex; justify-content: space-between; padding: 10px 20px; font-size: 0.6rem; color: #64748b; font-weight: bold; }
+        .rank-tag { color: #fbbf24; font-weight: 900; }
+
+        .main-content { display: flex; flex: 1; padding: 10px; gap: 10px; max-height: 380px; }
+        .left-side { flex: 1.8; display: flex; flex-direction: column; }
+        #price-tag { font-size: 2.8rem; font-weight: 900; margin-bottom: 5px; font-family: monospace; }
+        canvas { background: #000; border-radius: 20px; width: 100%; height: 100%; border: 1px solid #1e293b; }
+
+        .right-side { flex: 1; background: var(--panel); border-radius: 20px; padding: 15px; display: flex; flex-direction: column; gap: 15px; border: 1px solid #1e293b; }
+        .info-box { border-bottom: 1px solid #334155; padding-bottom: 5px; }
+        .info-label { font-size: 0.5rem; color: #64748b; text-transform: uppercase; }
+        .info-val { font-size: 0.85rem; font-weight: bold; display: block; }
+
+        .big-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 10px 15px; }
+        .btn-big { padding: 18px 5px; border: none; border-radius: 15px; font-weight: 900; color: white; cursor: pointer; font-size: 0.7rem; box-shadow: 0 4px 0 rgba(0,0,0,0.3); }
+        .btn-big:active { transform: translateY(3px); box-shadow: none; }
+
+        .small-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 15px 15px; }
+        .btn-small { background: #1e293b; padding: 12px; border: none; border-radius: 12px; color: #94a3b8; font-weight: bold; cursor: pointer; font-size: 0.6rem; }
+
+        .modal { position: absolute; inset: 0; background: var(--bg); z-index: 200; display: none; padding: 25px; border-radius: 35px; }
+        .split-layout { display: flex; gap: 12px; height: 300px; }
+        .status-pane { flex: 1.2; background: rgba(34, 197, 94, 0.05); border: 2px solid var(--up); border-radius: 20px; padding: 15px; display: flex; flex-direction: column; justify-content: space-around; }
+        .action-pane { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+        .btn-action { background: #1e293b; border: 1px solid #475569; color: white; padding: 10px; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 0.7rem; height: 100%; }
+
+        .skill-tree { display: flex; flex-direction: column; align-items: center; gap: 30px; padding-top: 20px; position: relative; }
+        .node { width: 80px; padding: 10px; background: #1e293b; border: 2px solid #334155; border-radius: 10px; text-align: center; font-size: 0.6rem; z-index: 5; }
+        .node.purchased { background: var(--accent); border-color: white; }
+        .skill-tree::before { content: ''; position: absolute; top: 65px; left: 50%; width: 2px; height: 30px; background: #334155; }
+        .skill-tree::after { content: ''; position: absolute; top: 95px; left: 50%; transform: translateX(-50%); width: 120px; height: 2px; background: #334155; }
+
+        .end-screen { position: absolute; inset: 0; z-index: 1000; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(0,0,0,0.9); }
+
+        .cnn-news { background: var(--cnn); height: 35px; display: flex; align-items: center; overflow: hidden; margin-top: auto; }
+        .ticker-wrap { width: 100%; overflow: hidden; position: relative; }
+        .ticker { display: inline-block; white-space: nowrap; animation: ticker 25s linear infinite; font-size: 0.75rem; font-weight: bold; padding-left: 100%; cursor: pointer; }
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="vic-screen" class="end-screen">
+        <h1 style="font-size:3rem; color:gold;">VICTORIA!</h1>
+        <p>Kamu resmi jadi MILIONER!</p>
+        <button class="btn-big" style="background:var(--up); padding:10px 40px;" onclick="resetGame()">MAIN LAGI</button>
+    </div>
+    <div id="lost-screen" class="end-screen" style="background:rgba(150,0,0,0.9)">
+        <h1>BANGKRUT!</h1>
+        <p>Uang habis & hutang menumpuk.</p>
+        <button class="btn-big" style="background:white; color:black; padding:10px 40px;" onclick="resetGame()">COBA LAGI</button>
+    </div>
+
+    <div id="menu-screen" class="screen">
+        <div class="welcome-box">
+            <h2 id="welcome-text" style="margin:0; color:var(--up);">WELCOME!</h2>
+            <p id="welcome-sub" style="font-size: 0.7rem; margin-top: 5px;">Trading Sim Extreme: Auto-Save Active</p>
+        </div>
+        <div style="width:100%; display:flex; flex-direction:column; gap:10px;">
+            <button id="main-btn" class="btn-big" style="background:var(--accent)" onclick="handleMainClick()">MAIN</button>
+            <button class="btn-big" style="background:var(--panel)" onclick="openModal('tutorial')">CARA MAIN</button>
+            <button class="btn-big" style="background:var(--panel)" onclick="openModal('credit')">CREDIT</button>
+            <button id="reset-btn" class="btn-big" style="background:#400; display:none;" onclick="resetGame()">HAPUS SAVE DATA</button>
+        </div>
+    </div>
+
+    <div id="input-screen" class="screen" style="display:none">
+        <h3>IDENTITY</h3>
+        <input type="text" id="inTrader" placeholder="Nama Anda..." style="width:100%; padding:15px; margin-bottom:10px; background:#111; color:white; border:1px solid #333; border-radius:10px;">
+        <input type="text" id="inCompany" placeholder="Nama Perusahaan..." style="width:100%; padding:15px; margin-bottom:20px; background:#111; color:white; border:1px solid #333; border-radius:10px;">
+        <button class="btn-big" style="background:var(--up); width:100%" onclick="startGame()">KONFIRMASI</button>
+    </div>
+
+    <div id="game-screen">
+        <div class="header-info">
+            <span id="outComp">COMPANY</span>
+            <span id="rank-tag" class="rank-tag">RANK: NEWBIE</span>
+            <span id="outTrad">TRADER</span>
+        </div>
+        <div class="main-content">
+            <div class="left-side">
+                <div id="price-tag">0.00</div>
+                <canvas id="mainChart"></canvas>
+            </div>
+            <div class="right-side">
+                <div class="info-box"><span class="info-label">CASH</span><span class="info-val" id="valCash" style="color:var(--up)">$0</span></div>
+                <div class="info-box"><span class="info-label">ASSET</span><span class="info-val" id="valAsset">0</span></div>
+                <div class="info-box"><span class="info-label">BOTS</span><span class="info-val" id="valBot">0</span></div>
+                <div class="info-box"><span class="info-label">DEBT</span><span class="info-val" id="valDebt" style="color:var(--down)">$0</span></div>
+            </div>
+        </div>
+        <div class="big-btns">
+            <button class="btn-big" style="background:var(--up)" onclick="buy()">BUY</button>
+            <button class="btn-big" style="background:var(--down)" onclick="sell()">SELL</button>
+            <button class="btn-big" style="background:#800000" onclick="sellAll()">SELL ALL</button>
+        </div>
+        <div class="small-btns">
+            <button class="btn-small" onclick="openModal('bank')">🏦 BANK</button>
+            <button class="btn-small" onclick="openModal('bots')">🤖 BOTS</button>
+            <button class="btn-small" onclick="openModal('skill')">🎓 SKILLS</button>
+            <button class="btn-small" onclick="openModal('other')">⚙️ OTHER</button>
+        </div>
+        <div class="cnn-news" id="cnn-bar">
+            <div style="background:white; color:black; font-weight:900; padding:0 12px; height:100%; display:flex; align-items:center; font-size:0.7rem; z-index:5;">BREAKING</div>
+            <div class="ticker-wrap"><div class="ticker" id="newsText">PASAR DIBUKA! KUMPULKAN $1,000,000 UNTUK MENJADI MILIONER!</div></div>
+        </div>
+    </div>
+
+    <div id="modal-bank" class="modal">
+        <h3>BANKING</h3>
+        <div class="split-layout">
+            <div class="status-pane">
+                <div><span class="info-label">UANG</span><div id="b-cash">$0</div></div>
+                <div><span class="info-label">HUTANG</span><div id="b-debt" style="color:var(--down)">$0</div></div>
+            </div>
+            <div class="action-pane">
+                <button class="btn-action" onclick="loan()">Pinjam $500</button>
+                <button class="btn-action" onclick="payDebt()">Bayar Hutang</button>
+            </div>
+        </div>
+        <button onclick="closeModal()" style="color:white; background:none; border:none; margin-top:20px;">BACK</button>
+    </div>
+
+    <div id="modal-bots" class="modal">
+        <h3>BOTS</h3>
+        <div class="split-layout">
+            <div class="status-pane" style="border-color:var(--accent)">
+                <div><span class="info-label">BOTS</span><div id="bot-count">0</div></div>
+                <div><span class="info-label">LEVEL</span><div id="bot-lvl">0</div></div>
+            </div>
+            <div class="action-pane">
+                <button class="btn-action" onclick="buyBot()">Beli Bot ($1000)</button>
+                <button class="btn-action" onclick="upgradeBot()">Upgrade ($2000)</button>
+            </div>
+        </div>
+        <button onclick="closeModal()" style="color:white; background:none; border:none; margin-top:20px;">BACK</button>
+    </div>
+
+    <div id="modal-skill" class="modal">
+        <h3>SKILL TREE</h3>
+        <div class="skill-tree">
+            <div class="node purchased">Mulai</div>
+            <div style="display:flex; gap:30px;">
+                <div class="node" id="s1" onclick="buySkill('s1')">Fast Trade</div>
+                <div class="node" id="s2" onclick="buySkill('s2')">Tax Cut</div>
+            </div>
+        </div>
+        <button onclick="closeModal()" style="color:white; background:none; border:none; margin-top:40px;">BACK</button>
+    </div>
+
+    <div id="modal-tutorial" class="modal">
+        <h3 style="color:var(--up)">CARA MAIN</h3>
+        <p style="font-size:0.8rem; text-align:left; line-height:1.5;">
+            1. Beli saat harga rendah (merah).<br>
+            2. Jual saat harga tinggi (hijau).<br>
+            3. Gunakan BANK jika butuh modal.<br>
+            4. Beli BOTS untuk trading otomatis.<br>
+            5. Kumpulkan $1,000,000!
+        </p>
+        <button class="btn-big" style="background:var(--accent); width:100%" onclick="closeModal()">SAYA PAHAM</button>
+    </div>
+
+    <div id="modal-credit" class="modal">
+        <h3>CREDIT</h3>
+        <div style="font-size:0.9rem; line-height:2;">
+            enjoy playing the game?<br><br>
+            Programmer : <b id="dev-name" style="cursor:pointer; color:var(--accent)">gAI</b><br>
+            Ide Kreatif : <b>T_1</b><br>
+            Desainer : <b>T_1</b><br><br>
+            thanks to : <b>gAI, tiinyhost, YA</b>
+        </div>
+        <button class="btn-big" style="background:var(--panel); width:100%; margin-top:20px;" onclick="closeModal()">CLOSE</button>
+    </div>
+
+    <div id="modal-other" class="modal">
+        <h3>OTHER</h3>
+        <button class="btn-action" style="width:100%; height:60px;" onclick="toggleAsset()">🔀 GANTI KE <span id="next-asset">CRYPTO</span></button>
+        <button onclick="closeModal()" style="margin-top:20px; color:white; background:none; border:none;">BACK</button>
+    </div>
+</div>
+
+<script>
+    // --- STATE MANAGER ---
+    let state = {
+        cash: 1000, debt: 0, owned: 0, 
+        mode: 'SAHAM',
+        saham: { price: 100, hist: [100], owned: 0 },
+        crypto: { price: 5000, hist: [5000], owned: 0 },
+        botCount: 0, botLvl: 0, tax: 0.02,
+        trader: "", company: "",
+        won: false, lost: false,
+        isCreator: false
+    };
+
+    // --- AUDIO SYSTEM ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function sound(f, t) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + 0.1);
+    }
+
+    // --- EASTER EGG SYSTEM (10 SECRETS) ---
+    const funnyNews = [
+        "BREAKING: KARNA SHAWHITE SUATU BAGIAN PULAU BANJIR 😂🌊",
+        "BERITA: SEORANG BOT DITEMUKAN SEDANG NGOPI DI SELA TRADING...",
+        "INFO: HARGA GORENGAN NAIK JADI $2000, TRADER PANIK!",
+        "TIPS: BELI RENDAH, JUAL TINGGI, JANGAN BELI HARAPAN KOSONG.",
+        "BREAKING: KUCING DEVELOPER T_1 TIDUR DI ATAS KEYBOARD, GRAFIK STUCK!",
+        "KABAR: TRADER SUKSES INI KAYA KARENA TEBAK-TEBAKAN HARGA."
+    ];
+
+    function checkEasterEggsTime() {
+        const hour = new Date().getHours();
+        const newsTicker = document.getElementById('newsText');
+        const welcomeText = document.getElementById('welcome-text');
+        const welcomeSub = document.getElementById('welcome-sub');
+        const cnnBar = document.getElementById('cnn-bar');
+
+        // Night Mode (18:00 - 23:59)
+        if (hour >= 18 && hour <= 23) {
+            document.getElementById('app').style.borderColor = "#1e1b4b";
+            if(welcomeSub) welcomeSub.innerText = "Mode Malam Aktif: Waktunya Trading Santai 🌙";
+        }
+
+        // Horor Mode (00:00 - 03:59)
+        if (hour >= 0 && hour < 4) {
+            if(newsTicker) newsTicker.innerText = "PERINGATAN: JANGAN BERMAIN DI ATAS JAM 12 MALAM 😨";
+            if(cnnBar) cnnBar.style.background = "#400"; // Dark red
+            if(welcomeText) {
+                welcomeText.innerText = "TIDUR SEKARANG...";
+                welcomeText.style.textShadow = "0 0 10px red";
+            }
+            document.body.style.filter = "grayscale(0.6) contrast(1.2)";
+        } else {
+            document.body.style.filter = "none";
+            if(cnnBar) cnnBar.style.background = "var(--cnn)";
+            
+            // Sapaan Rahasia (12:00 - 13:00)
+            if (hour === 12 && welcomeText) {
+                welcomeText.innerText = "SUDAH MAKAN?";
+                welcomeText.style.textShadow = "none";
+            }
+        }
+    }
+    setInterval(checkEasterEggsTime, 5000);
+
+    // Random News Ticker Loop
+    setInterval(() => {
+        const hour = new Date().getHours();
+        if (hour >= 4 || hour < 0) { // Not in horror mode
+            const newsTicker = document.getElementById('newsText');
+            if(newsTicker) newsTicker.innerText = funnyNews[Math.floor(Math.random() * funnyNews.length)];
+        }
+    }, 12000);
+
+    // Click-based Easter Eggs
+    let gAIClicks = 0;
+    document.addEventListener('click', function(e) {
+        // Dev Credit
+        if (e.target.id === 'dev-name') {
+            gAIClicks++;
+            if (gAIClicks === 7) {
+                alert("DEVELOPER MODE: Versi Build Final - Created for T_1 with ❤️");
+                gAIClicks = 0;
+            }
+        }
+        // Infinite Ticker
+        if (e.target.id === 'newsText') {
+            e.target.innerText = funnyNews[Math.floor(Math.random() * funnyNews.length)];
+        }
+    });
+
+    // --- GAME LOGIC ---
+    window.onload = () => {
+        checkEasterEggsTime();
+        const saved = localStorage.getItem('trading_sim_t1_final');
+        if(saved) {
+            const data = JSON.parse(saved);
+            state = {...state, ...data};
+            document.getElementById('main-btn').innerText = "LANJUTKAN";
+            document.getElementById('reset-btn').style.display = "block";
+        }
+    };
+
+    function saveGame() {
+        const dataToSave = {
+            cash: state.cash, debt: state.debt,
+            saham: state.saham, crypto: state.crypto,
+            botCount: state.botCount, botLvl: state.botLvl, tax: state.tax,
+            trader: state.trader, company: state.company, isCreator: state.isCreator
+        };
+        localStorage.setItem('trading_sim_t1_final', JSON.stringify(dataToSave));
+    }
+
+    function handleMainClick() {
+        if(localStorage.getItem('trading_sim_t1_final')) {
+            document.getElementById('outTrad').innerText = state.trader.toUpperCase();
+            document.getElementById('outComp').innerText = state.company.toUpperCase();
+            if(state.isCreator) {
+                document.getElementById('rank-tag').innerText = "RANK: OWNER'S ELITE";
+                document.getElementById('rank-tag').style.color = "#00ffff";
+            }
+            document.getElementById('menu-screen').style.display='none';
+            document.getElementById('game-screen').style.display='flex';
+            setInterval(tick, 1000);
+        } else {
+            showInput();
+        }
+    }
+
+    function resetGame() {
+        localStorage.removeItem('trading_sim_t1_final');
+        location.reload();
+    }
+
+    function showInput() { document.getElementById('menu-screen').style.display='none'; document.getElementById('input-screen').style.display='flex'; }
+    
+    function startGame() {
+        let tName = document.getElementById('inTrader').value.trim();
+        let cName = document.getElementById('inCompany').value.trim();
+        state.trader = tName || "AKHTAR";
+        state.company = cName || "PT SUKSES";
+
+        // EASTER EGG: YUSFI BONUS
+        if(state.trader.toLowerCase() === 'yusfi') {
+            state.cash = 10000;
+            alert("SECRET UNLOCKED: Halo Yusfi! Kamu mendapat modal awal jalur VIP sebesar $10.000! Selamat bermain!");
+        } else {
+            state.cash = 1000;
+        }
+
+        // EASTER EGG: THE LUCKY T_1
+        if(state.company.toUpperCase().includes("T_1")) {
+            state.isCreator = true;
+            alert("CREATOR PRIVILEGE: Salam hormat, Master T_1! Sistem siap melayani.");
+            document.getElementById('rank-tag').innerText = "RANK: OWNER'S ELITE";
+            document.getElementById('rank-tag').style.color = "#00ffff";
+        }
+
+        document.getElementById('outTrad').innerText = state.trader.toUpperCase();
+        document.getElementById('outComp').innerText = state.company.toUpperCase();
+        document.getElementById('input-screen').style.display='none';
+        document.getElementById('game-screen').style.display='flex';
+        
+        saveGame();
+        setInterval(tick, 1000);
+    }
+
+    function tick() {
+        if(state.won || state.lost) return;
+        let cur = state.mode === 'SAHAM' ? state.saham : state.crypto;
+        let vol = state.mode === 'SAHAM' ? 10 : 100;
+        
+        // Pergerakan Harga
+        cur.price = Math.max(1, cur.price + (Math.random()*vol*2 - vol));
+        cur.hist.push(cur.price);
+        if(cur.hist.length > 20) cur.hist.shift();
+        
+        // Bot Otomatis
+        if(state.botCount > 0 && Math.random() > 0.8) { if(Math.random() > 0.5) buy(); else sell(); }
+        
+        // Cek Menang/Kalah
+        if(state.cash >= 1000000) { state.won = true; document.getElementById('vic-screen').style.display='flex'; }
+        if(state.cash <= 0 && state.saham.owned <= 0 && state.crypto.owned <= 0 && state.debt > 0) { state.lost = true; document.getElementById('lost-screen').style.display='flex'; }
+        
+        saveGame();
+        updateUI();
+    }
+
+    function updateUI() {
+        let cur = state.mode === 'SAHAM' ? state.saham : state.crypto;
+        document.getElementById('price-tag').innerText = cur.price.toFixed(2);
+        document.getElementById('valCash').innerText = "$" + Math.floor(state.cash);
+        document.getElementById('valAsset').innerText = cur.owned;
+        document.getElementById('valDebt').innerText = "$" + state.debt;
+        document.getElementById('valBot').innerText = state.botCount;
+        document.getElementById('b-cash').innerText = "$" + Math.floor(state.cash);
+        document.getElementById('b-debt').innerText = "$" + state.debt;
+        document.getElementById('bot-count').innerText = state.botCount;
+        document.getElementById('bot-lvl').innerText = state.botLvl;
+        document.getElementById('next-asset').innerText = state.mode === 'SAHAM' ? 'CRYPTO' : 'SAHAM';
+        
+        // Update Rank jika bukan Creator
+        if(!state.isCreator) {
+            let rank = "NEWBIE";
+            if(state.cash > 50000) rank = "PRO";
+            if(state.cash > 500000) rank = "WALL ST KING";
+            document.getElementById('rank-tag').innerText = "RANK: " + rank;
+        }
+        drawChart();
+    }
+
+    function drawChart() {
+        const c = document.getElementById('mainChart'), ctx = c.getContext('2d');
+        ctx.clearRect(0,0,c.width,c.height);
+        let cur = state.mode === 'SAHAM' ? state.saham : state.crypto;
+        let w = c.width / cur.hist.length;
+        let max = Math.max(...cur.hist) + 10, min = Math.min(...cur.hist) - 10;
+        cur.hist.forEach((v, i) => {
+            let h = ((v - min)/(max - min)) * c.height;
+            ctx.fillStyle = (i > 0 && cur.hist[i] >= cur.hist[i-1]) ? "#22c55e" : "#ef4444";
+            ctx.fillRect(i*w, c.height - h, w-3, h);
+        });
+    }
+
+    function buy() { 
+        let cur = state.mode === 'SAHAM' ? state.saham : state.crypto; 
+        if(state.cash >= cur.price) { 
+            state.cash -= cur.price; cur.owned++; 
+            sound(600, 'sine'); saveGame();
+        } 
+    }
+    function sell() { 
+        let cur = state.mode === 'SAHAM' ? state.saham : state.crypto; 
+        if(cur.owned > 0) { 
+            state.cash += cur.price * (1-state.tax); cur.owned--; 
+            sound(800, 'sine'); saveGame();
+        } 
+    }
+    function sellAll() { 
+        let cur = state.mode === 'SAHAM' ? state.saham : state.crypto; 
+        if(cur.owned > 0) {
+            state.cash += (cur.owned * cur.price * (1-state.tax)); cur.owned = 0; 
+            sound(1000, 'square'); saveGame();
+        }
+    }
+    function loan() { state.cash += 500; state.debt += 500; sound(400, 'sine'); saveGame(); }
+    function payDebt() { if(state.cash >= state.debt && state.debt > 0) { state.cash -= state.debt; state.debt = 0; sound(900, 'sine'); saveGame(); } }
+    function buyBot() { if(state.cash >= 1000) { state.cash -= 1000; state.botCount++; saveGame(); } }
+    function upgradeBot() { if(state.cash >= 2000) { state.cash -= 2000; state.botLvl++; saveGame(); } }
+    function toggleAsset() { state.mode = state.mode === 'SAHAM' ? 'CRYPTO' : 'SAHAM'; closeModal(); updateUI(); }
+    function buySkill(id) { document.getElementById(id).classList.add('purchased'); if(id==='s2') state.tax = 0.01; saveGame(); }
+    
+    function openModal(id) { document.getElementById('modal-'+id).style.display='block'; }
+    function closeModal() { document.querySelectorAll('.modal').forEach(m => m.style.display='none'); }
+</script>
+</body>
+</html>
